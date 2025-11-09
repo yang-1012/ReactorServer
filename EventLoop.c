@@ -1,0 +1,116 @@
+#include "EventLoop.h"
+
+// 初始化
+struct EventLoop* eventLoopInit() {
+    return eventLoopInitEx(NULL);
+}
+struct EventLoop* eventLoopInitEx(const char* threadName) {
+
+    // 分配地址
+    struct EventLoop* evLoop = (struct EventLoop*)malloc(sizeof(struct EventLoop));
+    evLoop->isQuit = false;
+    evLoop->dispatcher = &EpollDispatcher;
+    // evLoop->dispatcher被赋值为&EpollDispatcher,那么再指向init函数指针就是EpollDispatcher里的init函数
+    evLoop->dispatcherData = evLoop->dispatcher->init();
+
+    evLoop->head = evLoop->tail = NULL;
+    evLoop->channelMap = channelMapInit(128);
+
+    evLoop->threadID = pthread_self();
+    pthread_mutex_init(&evLoop->mutex, NULL);
+    strcpy(evLoop->threadName, threadName == NULL? "MainThread" : threadName);
+
+    int ret = socketpair(AF_UNIX, SOCK_STREAM, 0, evLoop->socketPair); //AF_UNIX是本地套接字间通信
+    if (ret == -1)
+    {
+        perror("socketpair");
+        exit(0);
+    }
+    // 指定规则: evLoop->socketPair[0] 发送数据, evLoop->socketPair[1] 接收数据
+    struct Channel* channel = channelInit(evLoop->socketPair[1], ReadEvent, 
+        readLocalMessage, NULL, NULL, evLoop);
+    // channel 添加到任务队列
+    eventLoopAddTask(evLoop, channel, ADD);
+    return evLoop;
+}
+
+int eventLoopRun(struct EventLoop* evLoop) {
+    // 断言函数，如果条件为真，继续执行；如果条件为假，终止程序并打印错误信息
+    assert(evLoop != NULL); // 
+
+    if (evLoop->threadID != pthread_self()) {
+        // 只能在创建该EventLoop的线程中运行
+        return -1;
+    }
+    // 启动反应堆模型（调用事件分发器）
+    struct dispatcher* dispatcher = evLoop->dispatcher;
+    while (!evLoop->isQuit ) {
+        // 对应三大I/O多路复用模型的事件分发函数
+        dispatcher->dispatch(evLoop, 2); // 超时时间10s
+    }
+    return 0;
+}
+
+int eventActivate(struct EventLoop* evLoop, int fd, int event) {
+    if (evLoop == NULL || fd < 0) {
+        return -1;
+    }
+    /* 取出channel
+     * 这里就能看出ChannelMap结构体里的list是一个二级指针(指针数组)，里面存放的是channel*的指针
+     */ 
+    
+    struct Channel* channel = evLoop->channelMap->list[fd];
+    assert(fd == channel->fd);
+    // 判断fd的读写事件
+    if (event & ReadEvent && channel->readCallback)
+    {
+        channel->readCallback(channel->arg);
+    }
+
+    if (event & WriteEvent && channel->writeCallback) 
+    {
+        channel->writeCallback(channel->arg);
+    }
+    
+    return 0;
+}
+
+int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type) {
+    // 由于主线程和子线程对evLoop都可能有操作
+    // 加锁
+    pthread_mutex_init(&evLoop->mutex, NULL);
+    struct ChannelElement* node = (struct ChannelElement*)malloc(sizeof(struct ChannelElement));
+    node->type = type;
+    node->channel = channel;
+    node->next = NULL;
+
+    // 将节点添加到链表
+    // 空链表
+    if (evLoop->head == NULL ) 
+    {
+        evLoop->head = evLoop->tail = node;
+    }
+    else
+    {
+        evLoop->tail->next = node;
+        evLoop->tail = node;
+    }
+    pthread_mutex_unlock(&evLoop->mutex);
+    // 处理节点
+    /*
+    * 细节: 
+    *   1. 对于链表节点的添加: 可能是当前线程也可能是其他线程(主线程)
+    *       1). 修改fd的事件, 当前子线程发起, 当前子线程处理
+    *       2). 添加新的fd, 添加任务节点的操作是由主线程发起的
+    *   2. 不能让主线程处理任务队列, 需要由当前的子线程取处理
+    */
+    if (evLoop->threadID == pthread_self())
+    {
+        // 当前子线程(基于子线程的角度分析)
+    }
+    else
+    {
+        // 主线程 -- 告诉子线程处理任务队列中的任务
+        // 1. 子线程在工作 2. 子线程被阻塞了:select, poll, epoll
+    }
+}
