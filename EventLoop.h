@@ -54,3 +54,6 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
 
 // 子线程处理任务队列
 int eventLoopProcessTask(struct EventLoop* evLoop);
+
+// 任务队列中的节点分发给dispatcher(就是epoll的上树)
+int eventLoopAdd(struct EventLoop* evLoop, struct Channel* channel);

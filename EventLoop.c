@@ -169,3 +169,23 @@ int eventLoopProcessTask(struct EventLoop* evLoop) {
     pthread_mutex_unlock(evLoop->mutex);
     return 0;
 }
+
+int eventLoopAdd(struct EventLoop* evLoop, struct Channel* channel) {
+    int fd = channel->fd;
+    struct ChannelMap* channelMap = evLoop->channelMap;
+    
+    // 因为map的索引和fd是一一对应关系
+    if (fd >= channelMap->size) 
+    {
+        // 扩容
+        if (!makeMapRoom(channelMap, fd, sizeof(struct Channel*)))
+            return -1;
+    }
+
+    // 通过EventLoop的dispatcher
+    if (channelMap[fd] == NULL)
+    {
+        channelMap[fd] = channel;
+        evLoop->dispatcher->add(channel, evLoop);
+    }
+}
