@@ -64,7 +64,10 @@ int eventLoopRun(struct EventLoop* evLoop) {
     struct dispatcher* dispatcher = evLoop->dispatcher;
     while (!evLoop->isQuit ) {
         // 对应三大I/O多路复用模型的事件分发函数
+        // 当主线程调用了taskWakeUp函数，子线程是从这个地方解除阻塞的
         dispatcher->dispatch(evLoop, 2); // 超时时间10s
+        // 线程阻塞在上面事件分发，子线程被唤醒后需要处理任务队列
+        eventLoopProcessTask(evLoop);
     }
     return 0;
 }
@@ -125,6 +128,7 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
     if (evLoop->threadID == pthread_self())
     {
         // 当前子线程(基于子线程的角度分析)
+        eventLoopProcessTask(evLoop);
     }
     else
     {
@@ -134,4 +138,34 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
         // 主线程唤醒子线程
         taskWakeUp(evLoop);
     }
+}
+
+int eventLoopProcessTask(struct EventLoop* evLoop) {
+    pthread_mutex_lock(evLoop->mutex);
+    
+    // 取出头节点
+    struct ChannelElement* head = evLoop->head;
+    while (head != NULL)
+    {
+        struct Channel* channel = head->channel;
+        if (head->type == ADD)
+        {
+            // 添加
+        }
+        else if (head->type == DELETE)
+        {
+            // 删除
+        }
+        else if (head->type == MODIFY)
+        {
+            // 修改
+        }
+        struct ChannelElement* tmp = head;
+        head = head->next;
+        free(tmp);
+    }
+    // 到此，任务队列已经走完为空，重新初始化
+    evLoop->head = evLoop->tail = NULL;
+    pthread_mutex_unlock(evLoop->mutex);
+    return 0;
 }

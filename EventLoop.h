@@ -51,3 +51,6 @@ int eventActivate(struct EventLoop* evLoop, int fd, int event);
 
 // 添加任务到任务队列
 int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type);
+
+// 子线程处理任务队列
+int eventLoopProcessTask(struct EventLoop* evLoop);
