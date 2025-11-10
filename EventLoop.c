@@ -4,6 +4,24 @@
 struct EventLoop* eventLoopInit() {
     return eventLoopInitEx(NULL);
 }
+
+// 写数据
+void taskWakeUp(struct EventLoop evLoop) {
+    // const char* msg = "我是要成为海贼王的男人!!!";
+    const char* msg = "我是要成为海贼王的男人!!!";
+    // 用于唤醒子线程
+    write(evLoop->socketPair[0], msg, sizeof(msg));
+
+}
+
+// 读数据
+int readLocalMessage(void* arg) {
+    // 本地套接字间通信
+    struct EventLoop* evLoop = (struct EventLoop*) arg;
+    char buf[256];
+    read(evLoop->socketPair[0], buf, sizeof(buf));
+    return 0;
+}
 struct EventLoop* eventLoopInitEx(const char* threadName) {
 
     // 分配地址
@@ -112,5 +130,8 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
     {
         // 主线程 -- 告诉子线程处理任务队列中的任务
         // 1. 子线程在工作 2. 子线程被阻塞了:select, poll, epoll
+
+        // 主线程唤醒子线程
+        taskWakeUp(evLoop);
     }
 }
