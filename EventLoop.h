@@ -57,3 +57,8 @@ int eventLoopProcessTask(struct EventLoop* evLoop);
 
 // 任务队列中的节点分发给dispatcher(就是epoll的上树)
 int eventLoopAdd(struct EventLoop* evLoop, struct Channel* channel);
+int eventLoopRemove(struct EventLoop* evLoop, struct Channel* channel);
+int eventLoopModify(struct EventLoop* evLoop, struct Channel* channel);
+
+// 释放channel
+int destoryChannel(struct EventLoop* evLoop, struct Channel* channel);

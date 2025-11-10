@@ -138,6 +138,8 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
         // 主线程唤醒子线程
         taskWakeUp(evLoop);
     }
+
+    return 0;
 }
 
 int eventLoopProcessTask(struct EventLoop* evLoop) {
@@ -151,14 +153,17 @@ int eventLoopProcessTask(struct EventLoop* evLoop) {
         if (head->type == ADD)
         {
             // 添加
+            eventLoopAdd(evLoop, channel);
         }
         else if (head->type == DELETE)
         {
             // 删除
+            eventLoopRemove(evLoop, channel);
         }
         else if (head->type == MODIFY)
         {
             // 修改
+            eventLoopModify(evLoop, channel);
         }
         struct ChannelElement* tmp = head;
         head = head->next;
@@ -188,4 +193,41 @@ int eventLoopAdd(struct EventLoop* evLoop, struct Channel* channel) {
         channelMap[fd] = channel;
         evLoop->dispatcher->add(channel, evLoop);
     }
+
+    return 0;
+}
+
+int eventLoopRemove(struct EventLoop* evLoop, struct Channel* channel) {
+    int fd = channel->fd;
+    struct ChannelMap* channelMap = evLoop->channelMap;
+    if (fd >= channelMap->size)
+    {
+        return -1;
+    }
+    int ret = evLoop->dispatcher->remove(channel, evLoop);
+    return ret;
+}
+
+int eventLoopModify(struct EventLoop* evLoop, struct Channel* channel) {
+    int fd = channel->fd;
+    struct ChannelMap* channelMap = evLoop->channelMap;
+
+    if (channelMap[fd] == NULL)
+    {
+        return -1;
+    }
+    int ret = evLoop->dispatcher->modify(channel, evLoop);
+    return ret;
+}
+
+int destoryChannel(struct EventLoop* evLoop, struct Channel* channel) {
+    // 删除map里fd和channel的对应关系
+    struct ChannelMap* map = evLoop->channelMap;
+    map->list[fd] = NULL;
+
+    // 关闭fd
+    close(fd);
+    // free channel
+    free(channel);
+    return 0;
 }
