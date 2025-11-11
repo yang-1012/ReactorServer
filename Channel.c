@@ -13,12 +13,12 @@ struct Channel* ChannelInit(int fd, int events, handleFunc readCallback, handleF
 
 void writeEventEnable(struct Channel* channel, bool flag){
     if(flag){
-        channel->events |= WRITE_EVENT;   // 设置写事件
+        channel->events |= WriteEvent;   // 设置写事件
     } else {
-        channel->events &= ~WRITE_EVENT;  // 清除写事件
+        channel->events &= ~WriteEvent;  // 清除写事件
     }
 }
 
 bool isWriteEventEnable(struct Channel* channel){
-    return channel->events & WRITE_EVENT;
+    return channel->events & WriteEvent;
 }

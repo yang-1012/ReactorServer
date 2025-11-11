@@ -1,8 +1,12 @@
-#prama once
-#include <Dispatcher.h>
+#pragma once
+#include "Dispatcher.h"
 #include "ChannelMap.h"
 #include <pthread.h>
 #include <assert.h>
+#include <unistd.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
 
 // 在EventLoop.h声明 EpollDispatcher 实例,这样在源文件中就可以使用该实例（poll,select类似）
 extern struct Dispatcher EpollDispatcher;
@@ -17,7 +21,7 @@ struct ChannelElement {
     int type; // channel对应的fd的事件类型
     struct Channel* channel;  // 对应上面的三种I/O模型
     struct ChannelElement* next; // 链表的下一个节点指针
-}
+};
 
 struct EventLoop {
 
@@ -37,7 +41,7 @@ struct EventLoop {
     pthread_mutex_t mutex;
 
     int socketPair[2];  // 存储本地通信的fd 通过socketpair 初始化
-}
+};
 
 // 初始化
 struct EventLoop* eventLoopInit(); // 主线程的EventLoop

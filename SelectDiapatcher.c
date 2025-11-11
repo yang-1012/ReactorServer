@@ -13,7 +13,7 @@
 struct SelectData {
     fd_set readSet;   // fd_set 有1024个标志位
     fd_set writeSet;
-}
+};
 
 static void* selectInit();
 static int selectAdd(struct Channel* channel, struct EventLoop* evLoop);
@@ -32,7 +32,7 @@ struct Dispatcher SelectDispatcher = {
     .modify = selectModify,
     .dispatch = selectDispatch,
     .clear = selectClear
-}
+};
 
 static void* selectInit() {
     struct SelectData* data = (struct SelectData*)malloc(sizeof(struct SelectData));
@@ -78,7 +78,7 @@ static int selectAdd(struct Channel* channel, struct EventLoop* evLoop) {
     return 0;
 }
 
-static int selectAdd(struct Channel* channel, struct EventLoop* evLoop) {
+static int selectRemove(struct Channel* channel, struct EventLoop* evLoop) {
 
     struct SelectData* data = (struct SelectData*)evLoop->dispatcherData;
 
@@ -105,7 +105,7 @@ static int selectDispatch(struct EventLoop* evLoop, int timeout) {
     int count = select(MAX, &rdtmp, &wrtmp, NULL, &val);
     if (count == -1)
     {
-        perror("select:")
+        perror("select:");
         exit(0);
     }
     // 处理读写事件

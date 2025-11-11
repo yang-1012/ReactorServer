@@ -30,4 +30,4 @@ struct Dispatcher {
 
     // 清除数据(关闭fd或者释放内存)
     int (*clear)(struct EventLoop* evLoop);
-}
+};

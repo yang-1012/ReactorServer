@@ -8,7 +8,7 @@
 struct PollData {
     int maxfd;
     struct pollfd fds[Max]; // 这里直接用数组，不用数组指针，不同于epoll的struct epoll_event包含多个结构体成员
-}
+};
 
 static void* pollInit();
 static int pollAdd(struct Channel* channel, struct EventLoop* evLoop);
@@ -24,14 +24,15 @@ struct Dispatcher PollDisoatcher = {
     .modify = pollModify,
     .dispatch = pollDispatch,
     .clear = pollClear
-}
+};
 /* pollfd结构体定义
     struct pollfd {
-        int   fd;         /* file descriptor */
-        short events;     /* requested events */
-        short revents;    /* returned events */
-    }
- */
+        int   fd;         // file descriptor 
+        short events;     // requested events 
+        short revents;    // returned events 
+};
+*/
+    
 
 static void* pollInit() {
     struct PollData* data = (struct PollData*)malloc(sizeof(struct PollData));
@@ -90,7 +91,7 @@ static int pollRemove(struct Channel* channel, struct EventLoop* evLoop) {
         }
     }
     // 通过 channel 释放对应的 TcpConnection 资源
-    channel->destroyCallback(channel->data);
+    // channel->destroyCallback(channel->arg); todo: 待添加
     if (i >= Max)
     {
         return -1;

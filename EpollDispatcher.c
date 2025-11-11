@@ -6,7 +6,7 @@
 struct EpollData {
     int epfd;  // epoll实例的文件描述符
     struct epoll_event* events;
-}
+};
 
 // 实现 Dispatcher 结构体的各个函数(这是声明函数)
 // 加上 static 限定符，表示这些函数的作用域仅是本文件
@@ -43,7 +43,7 @@ struct Dispatcher EpollDispatcher = {
 static void* epollInit() {
     struct EpollData* data = (struct EpollData*)malloc(sizeof(struct EpollData));
     data->epfd = epoll_create(10);
-    if (data->fd == -1) {
+    if (data->epfd == -1) {
         perror("epoll_create");
     }
     // calloc 相当于 malloc + memset 0
@@ -117,7 +117,7 @@ static int epollDispatch(struct EventLoop* evLoop, int timeout) {
         if (events & EPOLLERR || events & EPOLLHUP) {
             // 错误处理 (客户端是否断开连接)
             // 删除fd
-            epollRemove(Channel, evLoop);
+            // epollRemove(Channel, evLoop);
             continue;
         }
 
@@ -136,7 +136,7 @@ static int epollDispatch(struct EventLoop* evLoop, int timeout) {
             eventActivate(evLoop, fd, WriteEvent);
         }
     }
-
+    return 0;
 }
 
 static int epollClear(struct EventLoop* evLoop) {

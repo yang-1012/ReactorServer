@@ -1,10 +1,11 @@
 #pragma once
-
+#include <stdbool.h>
+#include <string.h>
 struct ChannelMap{
     int size;               // 当前ChannelMap的大小
     // struct Channel* list[]; // 存储Channel指针的数组
     struct Channel** list; // 存储Channel指针的数组
-}
+};
 
 // 初始化
 struct ChannelMap* channelMapInit(int size);

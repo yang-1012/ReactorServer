@@ -1,8 +1,8 @@
 #pragma once
-
 #include <stdbool.h>
+#include <stdlib.h>
 
-typedef int(handleFunc*)(void* arg);        // 定义了一个函数指针
+typedef int(*handleFunc)(void* arg);        // 定义了一个函数指针
 
 enum FDEvent
 {
@@ -19,8 +19,8 @@ struct Channel{
     handleFunc writeCallback;   // 写回调函数
 
     handleFunc destoryCallback; // 销毁回调函数 todo:应该是释放掉函数指针
-    void* arg                  // 回调函数传参
-}
+    void* arg;                 // 回调函数传参
+};
 
 // 初始化Channel实例
 struct Channel* ChannelInit(int fd, int events, handleFunc readCallback, handleFunc writeCallback, void* data);

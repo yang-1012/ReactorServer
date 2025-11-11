@@ -1,4 +1,5 @@
 #include "EventLoop.h"
+#include <sys/socket.h>
 
 // 初始化
 struct EventLoop* eventLoopInit() {
@@ -6,11 +7,11 @@ struct EventLoop* eventLoopInit() {
 }
 
 // 写数据
-void taskWakeUp(struct EventLoop evLoop) {
+void taskWakeUp(struct EventLoop* evLoop) {
     // const char* msg = "我是要成为海贼王的男人!!!";
     const char* msg = "我是要成为海贼王的男人!!!";
     // 用于唤醒子线程
-    write(evLoop->socketPair[0], msg, sizeof(msg));
+    write(evLoop->socketPair[0], msg, strlen(msg));
 
 }
 
@@ -45,8 +46,8 @@ struct EventLoop* eventLoopInitEx(const char* threadName) {
         exit(0);
     }
     // 指定规则: evLoop->socketPair[0] 发送数据, evLoop->socketPair[1] 接收数据
-    struct Channel* channel = channelInit(evLoop->socketPair[1], ReadEvent, 
-        readLocalMessage, NULL, NULL, evLoop);
+    struct Channel* channel = ChannelInit(evLoop->socketPair[1], ReadEvent, 
+        readLocalMessage, NULL,  evLoop);
     // channel 添加到任务队列
     eventLoopAddTask(evLoop, channel, ADD);
     return evLoop;
@@ -61,7 +62,7 @@ int eventLoopRun(struct EventLoop* evLoop) {
         return -1;
     }
     // 启动反应堆模型（调用事件分发器）
-    struct dispatcher* dispatcher = evLoop->dispatcher;
+    struct Dispatcher* dispatcher = evLoop->dispatcher;
     while (!evLoop->isQuit ) {
         // 对应三大I/O多路复用模型的事件分发函数
         // 当主线程调用了taskWakeUp函数，子线程是从这个地方解除阻塞的
@@ -143,7 +144,7 @@ int eventLoopAddTask(struct EventLoop* evLoop, struct Channel* channel, int type
 }
 
 int eventLoopProcessTask(struct EventLoop* evLoop) {
-    pthread_mutex_lock(evLoop->mutex);
+    pthread_mutex_lock(&evLoop->mutex);
     
     // 取出头节点
     struct ChannelElement* head = evLoop->head;
@@ -171,7 +172,7 @@ int eventLoopProcessTask(struct EventLoop* evLoop) {
     }
     // 到此，任务队列已经走完为空，重新初始化
     evLoop->head = evLoop->tail = NULL;
-    pthread_mutex_unlock(evLoop->mutex);
+    pthread_mutex_unlock(&evLoop->mutex);
     return 0;
 }
 
@@ -188,9 +189,9 @@ int eventLoopAdd(struct EventLoop* evLoop, struct Channel* channel) {
     }
 
     // 通过EventLoop的dispatcher
-    if (channelMap[fd] == NULL)
+    if (channelMap->list[fd] == NULL)
     {
-        channelMap[fd] = channel;
+        channelMap->list[fd] = channel;
         evLoop->dispatcher->add(channel, evLoop);
     }
 
@@ -212,7 +213,7 @@ int eventLoopModify(struct EventLoop* evLoop, struct Channel* channel) {
     int fd = channel->fd;
     struct ChannelMap* channelMap = evLoop->channelMap;
 
-    if (channelMap[fd] == NULL)
+    if (channelMap->list[fd] == NULL)
     {
         return -1;
     }
@@ -223,10 +224,10 @@ int eventLoopModify(struct EventLoop* evLoop, struct Channel* channel) {
 int destoryChannel(struct EventLoop* evLoop, struct Channel* channel) {
     // 删除map里fd和channel的对应关系
     struct ChannelMap* map = evLoop->channelMap;
-    map->list[fd] = NULL;
+    map->list[channel->fd] = NULL;
 
     // 关闭fd
-    close(fd);
+    close(channel->fd);
     // free channel
     free(channel);
     return 0;

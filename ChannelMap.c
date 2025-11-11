@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 struct ChannelMap* channelMapInit(int size) {
-    struct ChannekMap* map = (struct ChannelMap*)malloc(sizeof(struct ChannelMap));
+    struct ChannelMap* map = (struct ChannelMap*)malloc(sizeof(struct ChannelMap));
     map->size = size;
     // map->list是一个二级指针，相当于数组名，首地址
     map->list = (struct Channel**)malloc(sizeof(struct Channel*) * size);
