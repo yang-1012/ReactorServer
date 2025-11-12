@@ -10,6 +10,7 @@ int workerThreadInit(struct WorkerThread* thread, int index) {
     pthread_cond_init(&thread->cond, NULL);
     return 0;
 }
+
 // 子线程的回调函数
 void* subThreadRunning(void* arg) {
     struct WorkerThread* thread = (struct WorkerThread*) arg;
@@ -21,8 +22,9 @@ void* subThreadRunning(void* arg) {
     pthread_cond_signal(&thread->cond);
     eventLoopRun(thread->evLoop);
     // 初始化evLoop
-    return NULL
+    return NULL;
 }
+
 void workerThreadRun(struct WorkerThread* thread) {
     // 第二个参数，线程属性
     // 第四个参数回调函数传参之所以是thread, 是因为任务都在thread结构体里的evLoop
@@ -35,7 +37,5 @@ void workerThreadRun(struct WorkerThread* thread) {
         pthread_cond_wait(&thread->cond, &thread->mutex);
     }
     pthread_mutex_unlock(&thread->mutex);
-
-
 }
 
