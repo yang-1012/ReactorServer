@@ -1,6 +1,7 @@
 #pragma once
 #include <stdlib.h>
 #include <string.h>
+#include <sys/uio.h>
 
 struct Buffer {
     char* data; // 相当于字符数组，用来存放数据
@@ -24,3 +25,5 @@ int bufferReadableSize(struct Buffer* buffer);
 int bufferAppendData(struct Buffer* buffer, const char* data, int size);
 // 写字符串，本质与上面是一样的，只不过字符串有strlen方法
 int bufferAppendString(struct Buffer* buffer, const char* data);
+// 通过socket套接字写
+int bufferSocketRead(struct Buffer* buffer, int fd);

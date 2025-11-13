@@ -97,3 +97,35 @@ int bufferAppendString(struct Buffer* buffer, const char* data) {
     int ret = bufferAppendData(buffer, data, size);
     return ret;
 }
+
+int bufferSocketRead(struct Buffer* buffer, int fd) {
+    // 接收数据的三个函数
+    // read / recv / readv
+    struct iovec vec[2];  // 定义一个iovec结构体数组，包含2个iovec结构体
+    // 初始化iovec
+    /* 第一块儿接收地址就用buffer的 */
+    vec[0].iov_base = buffer->data + buffer->writePos;
+    int writeable = bufferWriteableSize(\buffer);
+    vec[0].iov_len = writeable;
+    /* 第二块儿用新开辟的堆内存 */
+    char* tmpbuf = (char*)malloc(40960);   // 40k空间
+    vec[1].iov_base = tmpbuf;
+    vec[1].iov_len  = 40960;
+    
+    int result = readv(fd, vec, 2);
+    if (result == -1)
+    {
+        perror("bufferSocketRead: readv");
+    }
+    else if (result <= writeable)
+    {
+        buffer->writePos += result; 
+    }
+    else {
+        buffer->writePos = buffer->capacity;
+        // 11-13-20：27就应该把tmpbuf，传进来，误以为是vec了
+        bufferAppendData(buffer, tmpbuf, result - writeable);
+    }
+    free(tmpbuf); // 注意不要写成free(vec)了
+    return 0;
+}
