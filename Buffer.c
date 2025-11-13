@@ -1,4 +1,5 @@
 #include "Buffer.h"
+#include <stdio.h>
 
 struct Buffer* bufferInit(int size) {
     struct Buffer* buffer = (struct Buffer*)malloc(sizeof(struct Buffer));
@@ -67,10 +68,32 @@ void bufferExtendRoom(struct Buffer* buffer, int size) {
         if (temp == NULL)
         {
             // 扩容失败
+            printf("bufferExtendRoom: Extending room failed\n");
             return;
         }
         memset(temp + buffer->capacity, 0, size);
         buffer->data = temp;
         buffer->capacity += size;
     }
+}
+
+int bufferAppendData(struct Buffer* buffer, const char* data, int size) {
+    if (buffer == NULL || data == NULL || size <=0)
+    {
+        printf("bufferAppendData: append data error, check input parameter\n");
+        return -1;
+    }
+    // 扩容（关于是否需要扩容的判断逻辑已经在bufferExtendRoom里了）
+    bufferExtendRoom(buffer, size);
+    // 直接写，就是内存拷贝
+    memcpy(buffer->data+buffer->writePos, data, size);
+    // 移动buffer可写位置
+    buffer->writePos += size; 
+    return 0;
+}
+
+int bufferAppendString(struct Buffer* buffer, const char* data) {
+    int size = strlen(data);
+    int ret = bufferAppendData(buffer, data, size);
+    return ret;
 }

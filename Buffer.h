@@ -19,3 +19,8 @@ void bufferExtendRoom(struct Buffer* buffer, int size);
 int bufferWriteableSize(struct Buffer* buffer);
 // 已读内存
 int bufferReadableSize(struct Buffer* buffer);
+
+// 写数据到buffer 1.直接写 2.通过socket接收
+int bufferAppendData(struct Buffer* buffer, const char* data, int size);
+// 写字符串，本质与上面是一样的，只不过字符串有strlen方法
+int bufferAppendString(struct Buffer* buffer, const char* data);
