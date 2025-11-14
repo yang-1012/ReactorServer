@@ -20,3 +20,5 @@ struct TcpServer
 struct TcpServer* tcpServerInit(unsigned short port, int threadNum);
 // 初始化Listener实例
 struct Listener* listenerInit(unsigned short port);
+// 启动服务器
+void tcpServerRun(struct TcpServer* server);
