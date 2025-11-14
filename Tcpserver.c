@@ -68,7 +68,8 @@ int acceptConnection(void* arg) {
     // 从线程池里取出一个子线程的反应堆实例，去处理这个cfd
     struct EventLoop* evLoop = takeWorkerEventLoop(server->threadPool);
     // 后面就是把cfd封装成一个channel，不过是在TcpConnection里处理了
-
+    // 之所以先取子线程反应堆实例，是因为要传给TcpConnection实例
+    
     return 0;
 }
 void tcpServerRun(struct TcpServer* server) {
