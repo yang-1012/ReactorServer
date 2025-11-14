@@ -105,7 +105,7 @@ int bufferSocketRead(struct Buffer* buffer, int fd) {
     // 初始化iovec
     /* 第一块儿接收地址就用buffer的 */
     vec[0].iov_base = buffer->data + buffer->writePos;
-    int writeable = bufferWriteableSize(\buffer);
+    int writeable = bufferWriteableSize(buffer);
     vec[0].iov_len = writeable;
     /* 第二块儿用新开辟的堆内存 */
     char* tmpbuf = (char*)malloc(40960);   // 40k空间

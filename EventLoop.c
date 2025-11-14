@@ -46,7 +46,7 @@ struct EventLoop* eventLoopInitEx(const char* threadName) {
         exit(0);
     }
     // 指定规则: evLoop->socketPair[0] 发送数据, evLoop->socketPair[1] 接收数据
-    struct Channel* channel = ChannelInit(evLoop->socketPair[1], ReadEvent, 
+    struct Channel* channel = channelInit(evLoop->socketPair[1], ReadEvent, 
         readLocalMessage, NULL,  evLoop);
     // channel 添加到任务队列
     eventLoopAddTask(evLoop, channel, ADD);

@@ -14,6 +14,7 @@ int processRead(void* arg) {
     {
         // 未读到，断开连接
     }
+    return 0;
 }
 struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop) {
     struct TcpConnection* conn = (struct TcpConnection*)malloc(sizeof(struct TcpConnection));
@@ -24,6 +25,6 @@ struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop) {
     conn->channel = channelInit(fd, ReadEvent, processRead, NULL, NULL);
     sprintf(conn->name, "Connection-%d", fd);
     // 把包装好的channel添加到eventLoop任务队列里
-    eventLoopAddTask(conn->evLoop, channel, ADD);
+    eventLoopAddTask(conn->evLoop, conn->channel, ADD);
     return conn;
 }

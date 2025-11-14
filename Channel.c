@@ -1,6 +1,6 @@
 #include "Channel.h"
 
-struct Channel* ChannelInit(int fd, int events, handleFunc readCallback, handleFunc writeCallback, void* arg){
+struct Channel* channelInit(int fd, int events, handleFunc readCallback, handleFunc writeCallback, void* arg){
     struct Channel* channel = (struct Channel*)malloc(sizeof(struct Channel));
     channel->fd = fd;
     channel->events = events;

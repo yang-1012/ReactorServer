@@ -23,7 +23,7 @@ struct Channel{
 };
 
 // 初始化Channel实例
-struct Channel* ChannelInit(int fd, int events, handleFunc readCallback, handleFunc writeCallback, void* data);
+struct Channel* channelInit(int fd, int events, handleFunc readCallback, handleFunc writeCallback, void* data);
 
 // 修改fd的写事件（检测 or 不检测）
 void writeEventEnable(struct Channel* channel, bool flag);

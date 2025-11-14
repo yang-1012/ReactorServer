@@ -69,7 +69,7 @@ int acceptConnection(void* arg) {
     struct EventLoop* evLoop = takeWorkerEventLoop(server->threadPool);
     // 后面就是把cfd封装成一个channel，不过是在TcpConnection里处理了
     // 之所以先取子线程反应堆实例，是因为要传给TcpConnection实例
-    
+
     return 0;
 }
 void tcpServerRun(struct TcpServer* server) {
@@ -81,5 +81,5 @@ void tcpServerRun(struct TcpServer* server) {
     threadPoolRun(server->threadPool);
     // 启动反应堆模型
     // 将listen fd包装成一个channel实例，添加到eventLoop里，然后启动eventLoop
-    struct Channel* channel = ChannelInit(server->listener->lfd, ADD, acceptConnection, NULL, server);
+    struct Channel* channel = channelInit(server->listener->lfd, ADD, acceptConnection, NULL, server);
 }
