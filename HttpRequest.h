@@ -28,3 +28,7 @@ struct HttpRequest {
 
 // 初始化
 struct HttpRequest* httpRequestInit();
+// 状态重置
+void httpRequestReset(struct HttpRequest* req);
+void httpRequestResetEx(struct HttpRequest* req);
+void httpRequestDestroy(struct HttpRequest* req);
