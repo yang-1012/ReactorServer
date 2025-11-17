@@ -1,6 +1,8 @@
 #pragma once
 #include <stdio.h>
 #include <stdlib.h>
+#include <strings.h>
+#include <string.h>
 
 struct RequestHeader {
     // 存放请求头的键值对
@@ -32,3 +34,9 @@ struct HttpRequest* httpRequestInit();
 void httpRequestReset(struct HttpRequest* req);
 void httpRequestResetEx(struct HttpRequest* req);
 void httpRequestDestroy(struct HttpRequest* req);
+// 获取处理状态
+enum HttpRequestState httpRequestState(struct HttpRequest* request);
+// 添加请求头
+void httpRequestAddHeader(struct HttpRequest* request, const char* key, const char* value);
+// 根据key得到请求头的value
+char* httpRequestGetHeader(struct HttpRequest* request, const char* key);

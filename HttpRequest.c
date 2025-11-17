@@ -43,3 +43,27 @@ void httpRequestDestroy(struct HttpRequest* req) {
         free(req);
     }
 }
+
+enum HttpRequestState httpRequestState(struct HttpRequest* request) {
+    return request->curState;
+}
+
+void httpRequestAddHeader(struct HttpRequest* request, const char* key, const char* value) {
+    request->reqHeaders[request->reqHeadersNum].key = (char*)key;    
+    request->reqHeaders[request->reqHeadersNum].value = (char*)value;
+    request->reqHeadersNum++;
+}
+
+char* httpRequestGetHeader(struct HttpRequest* request, const char* key) {
+    if (request != NULL)
+    {
+        for (int i = 0; i < request->reqHeadersNum; ++i)
+        {
+            if (strncasecmp(request->reqHeaders[i].key, key, strlen(key)) == 0)
+            {
+                return request->reqHeaders[i].value;
+            }
+        }
+    }
+    return NULL;
+}
