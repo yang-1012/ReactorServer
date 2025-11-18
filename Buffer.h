@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/uio.h>
+#include <stdio.h>
 
 struct Buffer {
     char* data; // 相当于字符数组，用来存放数据
@@ -27,3 +28,5 @@ int bufferAppendData(struct Buffer* buffer, const char* data, int size);
 int bufferAppendString(struct Buffer* buffer, const char* data);
 // 通过socket套接字写
 int bufferSocketRead(struct Buffer* buffer, int fd);
+// 根据\r\n取出一行, 找到其在数据块中的位置, 返回该位置
+char* bufferFindCRLF(struct Buffer* buffer);

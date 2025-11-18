@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #include <strings.h>
 #include <string.h>
+#include <stdbool.h>
+#include "Buffer.h"
+#include <assert.h>
 
 struct RequestHeader {
     // 存放请求头的键值对
@@ -40,3 +43,5 @@ enum HttpRequestState httpRequestState(struct HttpRequest* request);
 void httpRequestAddHeader(struct HttpRequest* request, const char* key, const char* value);
 // 根据key得到请求头的value
 char* httpRequestGetHeader(struct HttpRequest* request, const char* key);
+// 解析请求行
+bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf);

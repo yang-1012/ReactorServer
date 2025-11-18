@@ -1,4 +1,6 @@
+#define _GNU_SOURCE
 #include "HttpRequest.h"
+#include "Buffer.h"
 
 
 #define HeaderSize 12
@@ -66,4 +68,39 @@ char* httpRequestGetHeader(struct HttpRequest* request, const char* key) {
         }
     }
     return NULL;
+}
+bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf) {
+    // 读出请求行，保存请求行为地址
+    char* end = bufferFindCRLF(readBuf);
+    // 保存字符串起始地址
+    char* start = readBuf->data + readBuf->readPos;
+    // 请求行总长度
+    int lineSize = end - start; 
+    if (lineSize)
+    {
+        // get /xxx/xx.txt http/1.1
+        // 请求方式
+        char* space = memmem(start, lineSize, " ", 1);
+        assert(space != NULL);
+        int methodSize = space - start;
+        request->method = (char*)malloc(methodSize + 1); // 加1是为了存"\0"
+        strncpy(request->method, start, methodSize);
+        request->method[methodSize] = '\0';
+
+        // 请求的静态资源路径
+        start = space + 1;   //指到'\'
+        lineSize = end - start;
+        space = memmem(start, lineSize, " ", 1);
+        assert(space != NULL);
+        int urlSize = space - start;
+        request->url = (char*)malloc(urlSize + 1); 
+        strncpy(request->url, start, urlSize);
+        request->url[urlSize] = '\0';
+
+        // http协议版本号
+        start = space + 1;
+        request->version = (char*)malloc(end - start + 1);
+        strncpy(request->version, start, end - start);
+        request->version[end - start] = '\0';
+    }
 }
