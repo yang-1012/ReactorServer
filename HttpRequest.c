@@ -69,6 +69,25 @@ char* httpRequestGetHeader(struct HttpRequest* request, const char* key) {
     }
     return NULL;
 }
+
+char* splitRequestLine(const char* start, const char* end, char* sub, char** ptr){
+    // 如果是协议版本号，就不用memmem这一步
+    char* space = (char*)end;
+    if (sub != NULL)
+    {
+        space = memmem(start, end - start, sub, strlen(sub));
+        assert(space != NULL);
+    }
+    int size = space - start;
+    // 这里不会造成内存泄漏
+    // 因为tmp是局部变量，存放在栈区，后面解指针=tmp,free(*ptr)时也就把对应的堆内存释放掉了
+    char* tmp = (char*)malloc(size + 1); // 加1是为了存"\0"
+    strncpy(tmp, start, size);
+    tmp[size] = '\0';
+    *ptr = tmp;
+    // 这里return是为了得到下一步解析的起始地址
+    return space + 1;
+}
 bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf) {
     // 读出请求行，保存请求行为地址
     char* end = bufferFindCRLF(readBuf);
@@ -78,6 +97,10 @@ bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf) {
     int lineSize = end - start; 
     if (lineSize)
     {
+        start = splitRequestLine(start, end, " ", &request->method);
+        start = splitRequestLine(start, end, " ", &request->url);
+        splitRequestLine(start, end, NULL, &request->version);
+    #if 0
         // get /xxx/xx.txt http/1.1
         // 请求方式
         char* space = memmem(start, lineSize, " ", 1);
@@ -102,5 +125,12 @@ bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf) {
         request->version = (char*)malloc(end - start + 1);
         strncpy(request->version, start, end - start);
         request->version[end - start] = '\0';
+    #endif
+        
+        // 为解析请求头做准备
+        readBuf->readPos += lineSize;   // 第一行已经处理完了，移动指针
+        readBuf->readPos += 2;          // +2是为了处理\r\n
+        // 修改当前处理状态
+        request->curState = ParseReqHeaders;  // 该解析请求头了
     }
 }
