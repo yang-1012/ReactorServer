@@ -45,3 +45,5 @@ void httpRequestAddHeader(struct HttpRequest* request, const char* key, const ch
 char* httpRequestGetHeader(struct HttpRequest* request, const char* key);
 // 解析请求行
 bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf);
+// 解析请求头
+bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf);

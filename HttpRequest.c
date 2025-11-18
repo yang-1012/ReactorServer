@@ -51,6 +51,7 @@ enum HttpRequestState httpRequestState(struct HttpRequest* request) {
 }
 
 void httpRequestAddHeader(struct HttpRequest* request, const char* key, const char* value) {
+    // request->reqHeaders是数组首地址，存放的是键值对的地址，而不是内容，所以才会在，解析请求头函数里开辟内存
     request->reqHeaders[request->reqHeadersNum].key = (char*)key;    
     request->reqHeaders[request->reqHeadersNum].value = (char*)value;
     request->reqHeadersNum++;
@@ -132,5 +133,45 @@ bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf) {
         readBuf->readPos += 2;          // +2是为了处理\r\n
         // 修改当前处理状态
         request->curState = ParseReqHeaders;  // 该解析请求头了
+        return true;
     }
+    return false;
+}
+
+bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf) {
+    char* end = bufferFindCRLF(readBuf);
+    if (end != NULL)
+    {
+        char* start = readBuf->data + readBuf->readPos;
+        int lineSize = end - start;
+        // middle指向 -> ":"
+        char* middle = memmem(start, lineSize, ": ", 2);
+        if (middle != NULL)
+        {
+            char* key = (char*)malloc(middle - start +1);
+            strncpy(key, start, middle-start);
+            key[middle-start] = '\0';
+            
+            // 减去2，是减去 ：和 一个空格
+            char* value = (char*)malloc(end - middle - 2 + 1);
+            strncpy(value, middle+2, end - middle - 2);
+            value[end - middle - 2] = '\0';
+
+            httpRequestAddHeader(request, key, value);
+            // 移动读数据的位置
+            readBuf->readPos += lineSize;
+            readBuf->readPos += 2;
+        }
+        else 
+        {
+            // 请求头被解析完了, 跳过空行
+            readBuf->readPos += 2;
+            // 修改解析状态
+            // 忽略 post 请求, 按照 get 请求处理
+            request->curState = ParseReqDone;
+        }
+        return true;
+    }
+     
+    return false;
 }
