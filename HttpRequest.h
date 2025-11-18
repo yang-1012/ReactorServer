@@ -47,3 +47,5 @@ char* httpRequestGetHeader(struct HttpRequest* request, const char* key);
 bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf);
 // 解析请求头
 bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf);
+// 解析http请求协议
+bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf);
