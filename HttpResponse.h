@@ -41,5 +41,7 @@ struct HttpResponse
 struct HttpResponse* httpResponseInit();
 // 销毁
 void httpResponseDestroy(struct HttpResponse* response);
-// 添加响应头
+// 添加响应头   // 把响应头全部组织到HttpResponse结构体中，然后发送给客户端
 void httpResponseAddHeader(struct HttpResponse*, const char* key, const char* value);
+// 组织http响应数据 // 给客户端回复数据
+void httpResponsePrepareMsg(struct HttpResponse* response, struct Buffer* sendBuf, int socket);

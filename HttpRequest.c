@@ -176,7 +176,7 @@ bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf)
     return false;
 }
 
-bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf) {
+bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf, struct HttpResponse* response, struct Buffer* sendBuf, int socket) {
     bool flag = false;
     while (request->curState != ParseReqDone)
     {
@@ -201,9 +201,9 @@ bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf) {
         if (request->curState == ParseReqDone)
         {
             // 1. 根据解析出的原始数据, 对客户端的请求做出处理
-            
+            processHttpRequest(request);
             // 2. 组织响应数据并发送给客户端
-            
+            httpResponsePrepareMsg(response, sendBuf, socket);
         }
     }
     request->curState = ParseReqLine;   // 状态还原, 保证还能继续处理第二条及以后的请求
