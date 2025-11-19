@@ -1,7 +1,8 @@
 #define _GNU_SOURCE
 #include "HttpRequest.h"
 #include "Buffer.h"
-
+#include <dirent.h>
+#include <errno.h>
 
 #define HeaderSize 12
 struct HttpRequest* httpRequestInit() {
@@ -201,8 +202,9 @@ bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf, struc
         if (request->curState == ParseReqDone)
         {
             // 1. 根据解析出的原始数据, 对客户端的请求做出处理
-            processHttpRequest(request);
+            processHttpRequest(request, response);
             // 2. 组织响应数据并发送给客户端
+            // 此刻才是真正的发送数据，下面的processHttpRequest只是组织数据
             httpResponsePrepareMsg(response, sendBuf, socket);
         }
     }
@@ -210,7 +212,63 @@ bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf, struc
     return flag;
 }
 
-bool processHttpRequest(struct HttpRequest* request) {
+int sendFile(const char* fileName, int cfd)
+{
+    // 1. 打开文件
+    int fd = open(fileName, O_RDONLY);
+    assert(fd > 0);
+#if 0 
+    while (1)
+    {
+        char buf[1024];
+        int len = read(fd, buf, sizeof buf);
+        if (len > 0)
+        {
+            send(cfd, buf, len, 0);
+            usleep(10); // 这非常重要
+        }
+        else if (len == 0)
+        {
+            break;
+        }
+        else
+        {
+            perror("read");
+        }
+    }
+#else
+    off_t offset = 0;
+    /*
+     * 函数原型：off_t lseek(int fd, off_t offset, int whence);
+     * 作用：用于移动或查询文件的位置指针
+     * param1：文件描述符，表示要操作的文件
+     * param2: 偏移量，表示要移动的位置，可以是正数（
+     * param3: 基准位置
+     *      SEEK_SET: 文件开头
+     *      SEEK_CUR: 当前位置
+     *      SEEK_END: 文件结尾
+     * */
+
+    /* 文件刚打开时，文件指针在文件开头，
+     * 现在偏移量为0，基准位置是文件末尾，就是把文件指针移到文件末尾，就是问价大小了*/
+    int size = lseek(fd, 0, SEEK_END);
+    /* 之所以再把文件指针移到文件开头，是因为文件描述符fd会维护文件的状态，
+     * 通过文件描述符可以访问到内核中为该打开文件维护的状态信息*/
+    lseek(fd, 0, SEEK_SET);
+    while (offset < size)
+    {
+        int ret = sendfile(cfd, fd, &offset, size - offset);
+        printf("ret value: %d\n", ret);
+        if (ret == -1 && errno == EAGAIN)
+        {
+            printf("没数据...\n");
+        }
+    }
+#endif
+    close(fd);
+    return 0;
+}
+bool processHttpRequest(struct HttpRequest* request, struct HttpResponse* response) {
     // 基于get的http请求
 
     /* strcasecmp：不区分大小写的字符串比较 */
@@ -245,21 +303,39 @@ bool processHttpRequest(struct HttpRequest* request) {
         // TODO
         // sendHeadMsg(cfd, 404, "Not Found", getFileType(".html"), -1);
         // sendFile("404.html", cfd);
+        strcpy(response->fileName, "404.html");
+        response->statusCode = NotFound;
+        strcpy(response->statusMsg, "NotFound");
+        // 添加响应头
+        httpResponseAddHeader(response, "Content-type", getFileType(".html"));
+        response->sendDataFunc = sendFile;
         return 0;
     }
     // 判断文件类型
+    strcpy(response->fileName, file);
+    response->statusCode = OK;
+    strcpy(response->statusMsg, "OK");
     if (S_ISDIR(st.st_mode))
     {
         /*目录*/
         // 把这个目录中的内容发送给客户端
         // sendHeadMsg(cfd, 200, "OK", getFileType(".html"), -1);
         // sendDir(file, cfd);
+        // 添加响应头
+        httpResponseAddHeader(response, "Content-type", getFileType(".html"));
+        response->sendDataFunc = sendDir;
     }
     else
     {
         // 把文件的内容发送给客户端
         // sendHeadMsg(cfd, 200, "OK", getFileType(file), st.st_size);
         // sendFile(file, cfd);
+        // 添加响应头
+        char tmp[12] = { 0 };
+        sprintf(tmp, "%ld", st.st_size);
+        httpResponseAddHeader(response, "Content-type", getFileType(file));
+        httpResponseAddHeader(response, "Content-length", tmp);
+        response->sendDataFunc = sendFile;
     }
     return false;
 }
@@ -306,3 +382,88 @@ void decodeMsg(char* to, char* from)
     }
     *to = '\0';
 }
+
+const char* getFileType(const char* name)
+{
+    // a.jpg a.mp4 a.html
+    // 自右向左查找‘.’字符, 如不存在返回NULL
+    const char* dot = strrchr(name, '.');
+    if (dot == NULL)
+        return "text/plain; charset=utf-8";	// 纯文本
+    /* strcmp （区分大小写）比较的是 两个以 '\0' 结尾的字符串 的内容
+     * dot 虽然指向的是字符串中间的一个字符（.），
+       但从这个位置起，它后面的部分恰好构成了一个新的合法字符串，
+       所以 strcmp(dot, ".html") 是完全合法的。*/
+    if (strcmp(dot, ".html") == 0 || strcmp(dot, ".htm") == 0)
+        return "text/html; charset=utf-8";
+    if (strcmp(dot, ".jpg") == 0 || strcmp(dot, ".jpeg") == 0)
+        return "image/jpeg";
+    if (strcmp(dot, ".gif") == 0)
+        return "image/gif";
+    if (strcmp(dot, ".png") == 0)
+        return "image/png";
+    if (strcmp(dot, ".css") == 0)
+        return "text/css";
+    if (strcmp(dot, ".au") == 0)
+        return "audio/basic";
+    if (strcmp(dot, ".wav") == 0)
+        return "audio/wav";
+    if (strcmp(dot, ".avi") == 0)
+        return "video/x-msvideo";
+    if (strcmp(dot, ".mov") == 0 || strcmp(dot, ".qt") == 0)
+        return "video/quicktime";
+    if (strcmp(dot, ".mpeg") == 0 || strcmp(dot, ".mpe") == 0)
+        return "video/mpeg";
+    if (strcmp(dot, ".vrml") == 0 || strcmp(dot, ".wrl") == 0)
+        return "model/vrml";
+    if (strcmp(dot, ".midi") == 0 || strcmp(dot, ".mid") == 0)
+        return "audio/midi";
+    if (strcmp(dot, ".mp3") == 0)
+        return "audio/mpeg";
+    if (strcmp(dot, ".ogg") == 0)
+        return "application/ogg";
+    if (strcmp(dot, ".pac") == 0)
+        return "application/x-ns-proxy-autoconfig";
+
+    return "text/plain; charset=utf-8";
+}
+
+int sendDir(const char* dirName, int cfd)
+{
+    char buf[4096] = { 0 };
+    sprintf(buf, "<html><head><title>%s</title></head><body><table>", dirName);
+    struct dirent** namelist;
+    int num = scandir(dirName, &namelist, NULL, alphasort);
+    for (int i = 0; i < num; ++i)
+    {
+        // 取出文件名 namelist 指向的是一个指针数组 struct dirent* tmp[]
+        char* name = namelist[i]->d_name;
+        struct stat st;
+        char subPath[1024] = { 0 };
+        sprintf(subPath, "%s/%s", dirName, name);
+        stat(subPath, &st);
+        if (S_ISDIR(st.st_mode))
+        {
+            // a标签 <a href="">name</a>
+            sprintf(buf + strlen(buf), 
+                "<tr><td><a href=\"%s/\">%s</a></td><td>%ld</td></tr>", 
+                name, name, st.st_size);
+        }
+        else
+        {
+            sprintf(buf + strlen(buf),
+                "<tr><td><a href=\"%s\">%s</a></td><td>%ld</td></tr>",
+                name, name, st.st_size);
+        }
+        send(cfd, buf, strlen(buf), 0);
+        memset(buf, 0, sizeof(buf));
+        free(namelist[i]);
+    }
+    sprintf(buf, "</table></body></html>");
+    send(cfd, buf, strlen(buf), 0);
+    free(namelist);
+    return 0;
+}
+
+
+

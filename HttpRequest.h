@@ -9,6 +9,10 @@
 #include <sys/stat.h>
 #include <ctype.h>
 #include "HttpResponse.h"
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/sendfile.h>
 
 struct RequestHeader {
     // 存放请求头的键值对
@@ -54,6 +58,7 @@ bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf)
 bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf,
 struct HttpResponse* response, struct Buffer* sendBuf, int socket);
 // 处理http请求协议
-bool processHttpRequest(struct HttpRequest* request);
+bool processHttpRequest(struct HttpRequest* request, struct HttpResponse* response);
 // 解码字符串
 void decodeMsg(char* to, char* from);
+const char* getFileType(const char* name);
