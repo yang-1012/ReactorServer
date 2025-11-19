@@ -209,3 +209,100 @@ bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf) {
     request->curState = ParseReqLine;   // 状态还原, 保证还能继续处理第二条及以后的请求
     return flag;
 }
+
+bool processHttpRequest(struct HttpRequest* request) {
+    // 基于get的http请求
+
+    /* strcasecmp：不区分大小写的字符串比较 */
+    if (strcasecmp(request->method, "get") != 0)
+    {
+        return -1;
+    }
+    decodeMsg(request->url, request->url);
+    // 处理客户端请求的静态资源(目录或者文件)
+    char* file = NULL;
+    if (strcmp(request->url, "/") == 0)
+    {
+        /* 这个地方有点危险 */
+        file = "./";
+    }
+    else
+    {
+        // 跳过URL路径中的第一个字符（即斜杠"/"），从而获得资源文件的相对路径
+        file = request->url + 1;
+    }
+    // 获取文件属性
+    struct stat st;
+    /*
+     * st.st_mode: 文件的类型和权限（如是否为目录、普通文件、可执行文件等）
+     * st.st_size: 文件的大小（字节）
+     * st.st_mtime: 文件的最后修改时间
+     */
+    int ret = stat(file, &st);
+    if (ret == -1)
+    {
+        // 文件不存在 -- 回复404
+        // TODO
+        // sendHeadMsg(cfd, 404, "Not Found", getFileType(".html"), -1);
+        // sendFile("404.html", cfd);
+        return 0;
+    }
+    // 判断文件类型
+    if (S_ISDIR(st.st_mode))
+    {
+        /*目录*/
+        // 把这个目录中的内容发送给客户端
+        // sendHeadMsg(cfd, 200, "OK", getFileType(".html"), -1);
+        // sendDir(file, cfd);
+    }
+    else
+    {
+        // 把文件的内容发送给客户端
+        // sendHeadMsg(cfd, 200, "OK", getFileType(file), st.st_size);
+        // sendFile(file, cfd);
+    }
+    return false;
+}
+
+// 将字符转换为整形数
+int hexToDec(char c)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+
+    return 0;
+}
+
+// 解码
+// to 存储解码之后的数据, 传出参数, from被解码的数据, 传入参数
+void decodeMsg(char* to, char* from)
+{
+    for (; *from != '\0'; ++to, ++from)
+    {
+        // isxdigit -> 判断字符是不是16进制格式, 取值在 0-f
+        // Linux%E5%86%85%E6%A0%B8.jpg
+        /* 每一次进入循环体时，from 的值已经变了，它不再是原始字符串的开头
+         * from[1] == *(from+1)*/
+        if (from[0] == '%' && isxdigit(from[1]) && isxdigit(from[2]))
+        {
+            // 将16进制的数 -> 十进制 将这个数值赋值给了字符 int -> char
+            // B2 == 178
+            // 将3个字符, 变成了一个字符, 这个字符就是原始数据
+            *to = hexToDec(from[1]) * 16 + hexToDec(from[2]);
+
+            // 跳过 from[1] 和 from[2] 因此在当前循环中已经处理过了
+            from += 2;
+        }
+        else
+        {
+            // 字符拷贝, 赋值
+            *to = *from;
+        }
+
+    }
+    *to = '\0';
+}

@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include "Buffer.h"
 #include <assert.h>
+#include <sys/stat.h>
+#include <ctype.h>
 
 struct RequestHeader {
     // 存放请求头的键值对
@@ -49,3 +51,7 @@ bool parseHttpRequestLine(struct HttpRequest* request, struct Buffer* readBuf);
 bool parseHttpRequestHeader(struct HttpRequest* request, struct Buffer* readBuf);
 // 解析http请求协议
 bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf);
+// 处理http请求协议
+bool processHttpRequest(struct HttpRequest* request);
+// 解码字符串
+void decodeMsg(char* to, char* from);
