@@ -1,4 +1,5 @@
 #include "HttpResponse.h"
+#include "Buffer.h"
 
 #define ResHeaderSize 16
 struct HttpResponse* httpResponseInit() {
@@ -50,7 +51,11 @@ void httpResponsePrepareMsg(struct HttpResponse* response, struct Buffer* sendBu
     }
     // 空行
     bufferAppendString(sendBuf, "\r\n");
-
+    // 这是第2中发送数据的方式，写一部分发送一部分  
+    // 把前三部分组织的数据先发了 
+#ifndef MSG_SEND_AUTO
+    bufferSendData(sendBuf, socket);
+#endif
     // 回复的数据
     response->sendDataFunc(response->fileName, sendBuf, socket);
 }

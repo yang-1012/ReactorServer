@@ -12,8 +12,10 @@ int processRead(void* arg) {
     {
         // 读到了数据，就是http请求，解析请求
         int socket = conn->channel->fd;
+    #ifdef MSG_SEND_AUTO
         writeEventEnable(conn->channel, true);
         eventLoopAddTask(conn->evLoop, conn->channel, MODIFY);
+    #endif
         bool flag = parseHttpRequest(conn->request, conn->readBuf, conn->response, conn->writeBuf, socket);
         if (!flag)
         {
@@ -32,7 +34,12 @@ int processRead(void* arg) {
     //     // 未读到，断开连接
     // }
     // 断开连接的操作整合到此
+#ifndef MSG_SEND_AUTO
+    // 如果这个 宏 没有被定义，说明使用的是第二种发送方式
+    // 加这个判断逻辑，是因为第一种发送方式是等数据全部写入writeBuf里一次性发送
+    // 但是上面fd的写事件并没有打开，写回调函数不会被执行，此时断开连接就出问题了
     eventLoopAddTask(conn->evLoop, conn->channel, DELETE);
+#endif
     return 0;
 }
 int processWrite(void* arg) {

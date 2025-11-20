@@ -5,6 +5,8 @@
 #include "HttpRequest.h"
 #include "HttpResponse.h"
 
+#define MSG_SEND_AUTO
+
 struct TcpConnection {
     struct EventLoop* evLoop;
     struct Channel* channel;
