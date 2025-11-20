@@ -3,6 +3,7 @@
 #include <string.h>
 #include <sys/uio.h>
 #include <stdio.h>
+#include <sys/socket.h>
 
 struct Buffer {
     char* data; // 相当于字符数组，用来存放数据
@@ -30,3 +31,5 @@ int bufferAppendString(struct Buffer* buffer, const char* data);
 int bufferSocketRead(struct Buffer* buffer, int fd);
 // 根据\r\n取出一行, 找到其在数据块中的位置, 返回该位置
 char* bufferFindCRLF(struct Buffer* buffer);
+// 通过socket套接字发送数据
+int bufferSendData(struct Buffer* buffer, int socket);

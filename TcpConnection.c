@@ -12,6 +12,8 @@ int processRead(void* arg) {
     {
         // 读到了数据，就是http请求，解析请求
         int socket = conn->channel->fd;
+        writeEventEnable(conn->channel, true);
+        eventLoopAddTask(conn->evLoop, conn->channel, MODIFY);
         bool flag = parseHttpRequest(conn->request, conn->readBuf, conn->response, conn->writeBuf, socket);
         if (!flag)
         {
@@ -31,6 +33,26 @@ int processRead(void* arg) {
     // }
     // 断开连接的操作整合到此
     eventLoopAddTask(conn->evLoop, conn->channel, DELETE);
+    return 0;
+}
+int processWrite(void* arg) {
+    
+    struct TcpConnection* conn = (struct TcpConnection*)arg;
+    int count = bufferSendData(conn->writeBuf, conn->channel->fd);
+    if (count > 0)
+    {
+        // 判断数据是否全部被发送出去了
+        if (bufferReadableSize(conn->writeBuf) == 0 )
+        {
+            // 写事件的添加在processRead里的parseHttpRequest之前
+            // 不再检测fd的写事件
+            writeEventEnable(conn->channel, false);
+            // 修改反应堆中的监听选项
+            eventLoopAddTask(conn->evLoop, conn->channel, MODIFY);
+            // 直接删除树上的节点
+            eventLoopAddTask(conn->evLoop, conn->channel, DELETE);
+        }
+    }
     return 0;
 }
 struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop) {
