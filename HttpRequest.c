@@ -212,19 +212,22 @@ bool parseHttpRequest(struct HttpRequest* request, struct Buffer* readBuf, struc
     return flag;
 }
 
-int sendFile(const char* fileName, int cfd)
+void sendFile(const char* fileName, struct Buffer* sendBuf, int cfd)
 {
     // 1. 打开文件
     int fd = open(fileName, O_RDONLY);
     assert(fd > 0);
-#if 0 
+//  使用第一种方案，是因为要把文件写到sendBuf里，第二种是未经读取，直接把文件发送了
+#if 1 
     while (1)
     {
         char buf[1024];
         int len = read(fd, buf, sizeof buf);
         if (len > 0)
         {
-            send(cfd, buf, len, 0);
+            // send(cfd, buf, len, 0);
+            // 之所以不用bufferAppendString，是因为函数内部调用了strlen方法，会有'\0s'
+            bufferAppendData(sendBuf, buf, len);
             usleep(10); // 这非常重要
         }
         else if (len == 0)
@@ -233,6 +236,7 @@ int sendFile(const char* fileName, int cfd)
         }
         else
         {
+            close(cfd);
             perror("read");
         }
     }
@@ -266,8 +270,11 @@ int sendFile(const char* fileName, int cfd)
     }
 #endif
     close(fd);
-    return 0;
+
 }
+
+// 提前声明定义，后续使用
+void sendDir(const char* dirName, struct Buffer* sendBuf, int cfd);
 bool processHttpRequest(struct HttpRequest* request, struct HttpResponse* response) {
     // 基于get的http请求
 
@@ -428,7 +435,7 @@ const char* getFileType(const char* name)
     return "text/plain; charset=utf-8";
 }
 
-int sendDir(const char* dirName, int cfd)
+void sendDir(const char* dirName, struct Buffer* sendBuf, int cfd)
 {
     char buf[4096] = { 0 };
     sprintf(buf, "<html><head><title>%s</title></head><body><table>", dirName);
@@ -455,14 +462,15 @@ int sendDir(const char* dirName, int cfd)
                 "<tr><td><a href=\"%s\">%s</a></td><td>%ld</td></tr>",
                 name, name, st.st_size);
         }
-        send(cfd, buf, strlen(buf), 0);
+        // send(cfd, buf, strlen(buf), 0);
+        bufferAppendString(sendBuf, buf);
         memset(buf, 0, sizeof(buf));
         free(namelist[i]);
     }
     sprintf(buf, "</table></body></html>");
-    send(cfd, buf, strlen(buf), 0);
+    // send(cfd, buf, strlen(buf), 0);
+    bufferAppendString(sendBuf, buf);
     free(namelist);
-    return 0;
 }
 
 
