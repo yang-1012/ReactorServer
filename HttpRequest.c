@@ -2,7 +2,7 @@
 #include "HttpRequest.h"
 #include "Buffer.h"
 #include <dirent.h>
-#include <errno.h>
+
 
 #define HeaderSize 12
 struct HttpRequest* httpRequestInit() {
