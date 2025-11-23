@@ -4,10 +4,12 @@
 #include "EventLoop.h"
 #include "HttpRequest.h"
 #include "HttpResponse.h"
+#include "Log.h"
 
 int processRead(void* arg) {
     struct TcpConnection* conn = (struct TcpConnection*)arg;
     int count = bufferSocketRead(conn->readBuf, conn->channel->fd);
+    Debug("接收到的http请求数据: %s", conn->readBuf->data + conn->readBuf->readPos);
     if (count > 0)
     {
         // 读到了数据，就是http请求，解析请求
@@ -43,7 +45,7 @@ int processRead(void* arg) {
     return 0;
 }
 int processWrite(void* arg) {
-    
+    Debug("开始发送数据了(基于写事件发送)....");
     struct TcpConnection* conn = (struct TcpConnection*)arg;
     int count = bufferSendData(conn->writeBuf, conn->channel->fd);
     if (count > 0)
@@ -76,6 +78,8 @@ struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop) {
     sprintf(conn->name, "Connection-%d", fd);
     // 把包装好的channel添加到eventLoop任务队列里
     eventLoopAddTask(conn->evLoop, conn->channel, ADD);
+    Debug("和客户端建立连接, threadName: %s, threadID:%s, connName: %s",
+    evloop->threadName, evloop->threadID, conn->name);
     return conn;
 }
 
@@ -95,5 +99,6 @@ int tcpConnectionDestroy(void* arg)
             free(conn);
         }
     }
+    Debug("连接断开, 释放资源, gameover, connName: %s", conn->name);
     return 0;
 }
