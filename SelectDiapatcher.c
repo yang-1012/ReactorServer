@@ -81,7 +81,8 @@ static int selectAdd(struct Channel* channel, struct EventLoop* evLoop) {
 static int selectRemove(struct Channel* channel, struct EventLoop* evLoop) {
 
     struct SelectData* data = (struct SelectData*)evLoop->dispatcherData;
-
+    // 通过 channel 释放对应的 TcpConnection 资源
+    channel->destoryCallback(channel->arg);
     clearFdSet(channel, data);
     return 0;
 }

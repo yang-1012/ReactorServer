@@ -92,6 +92,8 @@ static int epollRemove(struct Channel* channel, struct EventLoop* evLoop) {
     if (ret == -1) {
         perror("epoll_ctl: DEL");
     }
+    // 通过 channel 释放对应的 TcpConnection 资源
+    channel->destoryCallback(channel->arg);
     return ret;
 
 }

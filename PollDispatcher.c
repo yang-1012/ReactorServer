@@ -91,7 +91,7 @@ static int pollRemove(struct Channel* channel, struct EventLoop* evLoop) {
         }
     }
     // 通过 channel 释放对应的 TcpConnection 资源
-    // channel->destroyCallback(channel->arg); todo: 待添加
+    channel->destoryCallback(channel->arg); // todo: 待添加
     if (i >= Max)
     {
         return -1;

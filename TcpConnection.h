@@ -19,3 +19,4 @@ struct TcpConnection {
 };
 
 struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop);
+int tcpConnectionDestroy(void* arg);

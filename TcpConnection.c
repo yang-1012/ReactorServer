@@ -72,9 +72,28 @@ struct TcpConnection* ConnectionInit(int fd, struct EventLoop* evloop) {
     // 
     conn->request = httpRequestInit();
     conn->response = httpResponseInit();
-    conn->channel = channelInit(fd, ReadEvent, processRead, NULL, conn);
+    conn->channel = channelInit(fd, ReadEvent, processRead, processWrite, tcpConnectionDestroy, conn);
     sprintf(conn->name, "Connection-%d", fd);
     // 把包装好的channel添加到eventLoop任务队列里
     eventLoopAddTask(conn->evLoop, conn->channel, ADD);
     return conn;
+}
+
+int tcpConnectionDestroy(void* arg)
+{
+    struct TcpConnection* conn = (struct TcpConnection*)arg;
+    if (conn != NULL)
+    {
+        if (conn->readBuf && bufferReadableSize(conn->readBuf) == 0 &&
+            conn->writeBuf && bufferReadableSize(conn->writeBuf) == 0)
+        {
+            destoryChannel(conn->evLoop, conn->channel);
+            bufferDestory(conn->readBuf);
+            bufferDestory(conn->writeBuf);
+            httpRequestDestroy(conn->request);
+            httpResponseDestroy(conn->response);
+            free(conn);
+        }
+    }
+    return 0;
 }
